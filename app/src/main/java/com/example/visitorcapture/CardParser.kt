@@ -386,18 +386,24 @@ private fun phoneCandidates(lines: List<String>): List<PhoneCand> = lines.flatMa
     PHONE_RX.findAll(line).mapNotNull { m ->
         val value = m.value.trim()
         val digits = value.filter(Char::isDigit)
-        if (digits.length !in 10..13) return@mapNotNull null
+        // 10 to 15 digits (15 = longest international number); a number written with "+" may be shorter,
+        // e.g. "+65 6123 4567". Plain 8-9 digit runs stay out: on cards they are mostly dates, PINs and IDs.
+        val minDigits = if (value.startsWith("+")) 8 else 10
+        if (digits.length !in minDigits..PhoneCode.MAX_DIGITS) return@mapNotNull null
         val national = when {
             digits.startsWith("91") && digits.length == 12 -> digits.drop(2)
             digits.startsWith("0") -> digits.drop(1)
             else -> digits
         }
+        // Written with another country's code ("+65 6123 4567"): never an Indian mobile, whatever its digits look like.
+        val foreign = (value.startsWith("+") || value.startsWith("00")) && PhoneCode.fromNumber(value).let { it != null && it != "+91" }
+        val indianMobile = !foreign && Regex("^[6-9]\\d{9}$").matches(national)
         var s = 0
         if (MOBILE_LABEL_RX.containsMatchIn(line)) s += 3
-        if (Regex("^[6-9]\\d{9}$").matches(national)) s += 2 else if (value.startsWith("+")) s += 1
-        if (NOT_DIRECT_RX.containsMatchIn(line) || national.startsWith("1800") || national.startsWith("1860")) s -= 5
+        if (indianMobile) s += 2 else if (value.startsWith("+")) s += 1
+        if (NOT_DIRECT_RX.containsMatchIn(line) || (!foreign && (national.startsWith("1800") || national.startsWith("1860")))) s -= 5
         // Indian mobiles are written one way: "+91 98765 43210" / "98765 43210" (OCR often drops or moves the spaces).
-        val shown = if (Regex("^[6-9]\\d{9}$").matches(national) && (digits.length == 10 || digits.length == 12 && digits.startsWith("91"))) {
+        val shown = if (indianMobile && (digits.length == 10 || digits.length == 12 && digits.startsWith("91"))) {
             val grouped = national.take(5) + " " + national.drop(5)
             if (digits.length == 12) "+91 $grouped" else grouped
         } else value

@@ -360,7 +360,7 @@ private fun VisitorCard(v: Visitor, fmt: SimpleDateFormat, expanded: Boolean, on
         AnimatedVisibility(expanded, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
             Column(Modifier.padding(top = 12.dp, end = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 HorizontalDivider(color = LineC.copy(alpha = 0.08f))
-                Detail("Contact", (listOf(v.email) + v.extraEmailList() + v.phone + v.extraPhoneList()).filter { it.isNotBlank() }.joinToString(" · "))
+                Detail("Contact", (listOf(v.email) + v.extraEmailList() + v.fullPhone() + v.fullExtraPhones()).filter { it.isNotBlank() }.joinToString(" · "))
                 Detail("Office number", v.officePhone)
                 Detail("Website", v.website)
                 Detail("Address", listOf(v.address, v.state, v.country).filter { it.isNotBlank() }.joinToString(", "))
@@ -435,6 +435,7 @@ fun applyVisitEdits(v: Visitor, f: Form, extraNote: String, notePhotos: List<Fil
     val edited = v.copy(name = f.name.trim(), title = f.title.trim(), company = f.company.trim(), email = mail, extraEmails = extras,
         website = f.website.trim(), phone = mainPhone, extraPhones = morePhones,
         officePhone = IndianPhone.office(f.officePhone) ?: f.officePhone.trim(),
+        phoneCode = if (mainPhone.isBlank()) "" else f.phoneCode.trim(),
         address = f.address.trim(), state = f.state.trim(), country = f.country.trim(),
         customerType = f.customerType.orEmpty(), marketExposure = f.marketExposure.orEmpty(),
         products = f.products.joinToString("; "), otherDetail = f.otherDetail.trim(),
@@ -453,7 +454,7 @@ fun applyVisitEdits(v: Visitor, f: Form, extraNote: String, notePhotos: List<Fil
 
 /** A saved record loaded back into the visit pages for editing. */
 fun Visitor.toForm() = Form(name = name, title = title, company = company, phone = phone, email = email,
-    extraPhones = extraPhoneList(), officePhone = officePhone, extraEmails = extraEmailList(), website = website,
+    extraPhones = extraPhoneList(), officePhone = officePhone, phoneCode = phoneCode, extraEmails = extraEmailList(), website = website,
     address = address, state = state, country = country,
     customerType = customerType.ifBlank { null }, marketExposure = marketExposure.ifBlank { null },
     products = products.split("; ").map { it.trim() }.filter { it.isNotBlank() }.toSet(), otherDetail = otherDetail,

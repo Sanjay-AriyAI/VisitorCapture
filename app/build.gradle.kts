@@ -103,5 +103,7 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.9.1")
     implementation("com.sun.mail:android-mail:1.6.7")
     implementation("com.sun.mail:android-activation:1.6.7")
+    // country dialling codes (+91, +65 ...) for visitor phone numbers, fully offline (metadata bundled in the jar)
+    implementation("com.googlecode.libphonenumber:libphonenumber:8.13.52")
     testImplementation("junit:junit:4.13.2")
 }

@@ -40,6 +40,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -96,6 +97,7 @@ data class Form(
     val phone: String = "", val email: String = "",
     val extraPhones: List<String> = emptyList(),   // secondary / third phone fields, at most MAX_PHONES - 1
     val officePhone: String = "",                  // landline, "0422 2673333" (Brand.indianPhones only)
+    val phoneCode: String = "",                    // country dialling code for phone / extra phones, e.g. "+91"
     val extraEmails: List<String> = emptyList(),   // secondary / third e-mail fields, at most MAX_EMAILS - 1
     val website: String = "",
     val address: String = "", val state: String = "", val country: String = "",
@@ -150,13 +152,37 @@ fun App() {
     var nameError by remember { mutableStateOf(false) }                       // Continue tapped with no name: show the error
     var emailTried by remember { mutableStateOf(false) }                      // Continue tapped: show e-mail format errors
     fun emailErr(s: String) = if (emailTried && s.isNotBlank() && !ThankYou.isValidEmail(s)) "Enter a valid e-mail (e.g. name@company.com)" else null
-    // Brand.indianPhones (LRT): 10-digit mobiles plus an office landline, for Indian visitors (country blank or India).
-    fun indianNumbers() = Brand.indianPhones && IndianPhone.applies(form.country, appSettings.defaultCountry)
-    fun mobileErr(s: String) = if (emailTried && indianNumbers() && s.isNotBlank() && IndianPhone.mobile(s) == null)
+    // Brand.indianPhones (LRT): an Indian visitor (country blank or India, code +91 or not set) has their card numbers
+    // split into mobiles and an office landline ("0422 2673333").
+    fun indianNumbers(code: String = form.phoneCode) = Brand.indianPhones && IndianPhone.applies(form.country, appSettings.defaultCountry) &&
+        (code.isBlank() || code == "+91")
+    // The phone fields are held to 10-digit Indian mobiles only when the code says +91. An empty code (nothing
+    // detected) or any other code takes numbers of any length up to 15 digits, see PhoneCode.typingNumber.
+    fun indianMobiles(code: String = form.phoneCode) = Brand.indianPhones && code == "+91"
+    fun mobileErr(s: String) = if (emailTried && indianMobiles() && s.isNotBlank() && IndianPhone.mobile(s) == null)
         "Enter a 10-digit mobile number (e.g. 9876543210)" else null
     fun officeErr(s: String) = if (emailTried && indianNumbers() && s.isNotBlank() && IndianPhone.office(s) == null)
         "Enter the number with its STD code (e.g. 0422 2673333)" else null
-    fun typedMobile(s: String) = if (indianNumbers()) IndianPhone.typingMobile(s) else s.filter(Char::isDigit)
+    fun typedMobile(s: String, code: String = form.phoneCode) =
+        if (indianMobiles(code)) IndianPhone.typingMobile(s) else PhoneCode.typingNumber(s, code)
+    fun codeFor(country: String) = PhoneCode.forCountry(country)
+    fun codeErr() = if (emailTried && form.phoneCode.isNotBlank() && !PhoneCode.isValid(form.phoneCode)) "Unknown code" else null
+    /** A typed or pasted number: one written with a code ("+65 6123 4567") moves the code into the Code field. */
+    fun typedPhone(s: String, set: (Form, String) -> Form) {
+        val code = PhoneCode.fromNumber(s)
+        if (code != null) { form = set(form.copy(phoneCode = code), typedMobile(PhoneCode.stripCode(s, code), code)); return }
+        // No code yet: a number whose shape gives it away (an 11-digit Chinese mobile) fills it in, before any
+        // 10-digit Indian rule could cut it short.
+        val shape = if (form.phoneCode.isBlank()) PhoneCode.fromShape(s) else null
+        form = if (shape != null) set(form.copy(phoneCode = shape), typedMobile(s, shape)) else set(form, typedMobile(s))
+    }
+    /** Leaving a phone field with the Code box still empty: work the code out from the number typed (see PhoneCode.guess). */
+    fun leftPhone(number: String?, set: (Form, String) -> Form) {
+        if (number.isNullOrBlank() || form.phoneCode.isNotBlank()) return
+        val (code, rest) = PhoneCode.guess(number, appSettings.defaultCountry) ?: return
+        // Digits kept as typed (not cut to 10): with +91 in LRT a wrong length is reported on Continue instead.
+        form = set(form.copy(phoneCode = code), rest.filter { it.isDigit() })
+    }
     // What the scanner actually read, shown only in debug builds so a wrong field can be traced to its cause.
     var ocrRaw by remember { mutableStateOf("") }
     var showRaw by remember { mutableStateOf(false) }
@@ -211,6 +237,10 @@ fun App() {
                 form = form.copy(name = p.name, title = p.title, company = p.company, phone = p.phone, extraPhones = p.extraPhones, email = p.email, extraEmails = p.extraEmails, website = p.website,
                     address = p.address, state = p.state, country = p.country.ifBlank { appSettings.defaultCountry.trim() })
                 fieldHints = p.flags; ocrError = false; ocrRaw = p.raw
+                // Country code: from a "+65 ..." number, a Chinese mobile's shape, or the country printed on the card
+                // (not the Settings default); empty when the card gives nothing away. Numbers keep only their national part.
+                val code = PhoneCode.detect(listOf(p.phone) + p.extraPhones, p.country)
+                form = form.copy(phoneCode = code, phone = PhoneCode.stripCode(p.phone, code), extraPhones = p.extraPhones.map { PhoneCode.stripCode(it, code) })
                 if (indianNumbers()) {
                     // Mobiles fill phone / secondary / third as 10 digits; the first landline becomes the office number.
                     val numbers = (listOf(p.phone) + p.extraPhones).filter { it.isNotBlank() }
@@ -342,6 +372,7 @@ fun App() {
         val v = Visitor(uid = uidPrefix, deviceName = deviceName,
             name = form.name, title = form.title, company = form.company, email = mainEmail, extraEmails = extraEmails, website = form.website.trim(),
             phone = mainPhone, extraPhones = extraPhones, officePhone = form.officePhone.trim(),
+            phoneCode = if (mainPhone.isBlank()) "" else form.phoneCode.trim(),
             address = form.address.trim(), state = form.state.trim(), country = form.country.trim(),
             customerType = form.customerType ?: "", marketExposure = form.marketExposure ?: "",
             products = form.products.joinToString("; "),
@@ -428,7 +459,11 @@ fun App() {
     /** Edit from the visitor log: the saved record opens in the same pages it was entered on, starting at Details. */
     fun startEdit(v: Visitor) {
         reset()
-        form = v.toForm(); extraNote = v.additionalInterest
+        // Records saved before codes existed: work the code out now, and take it off numbers stored as "+91 ...".
+        form = v.toForm().let { f -> if (f.phoneCode.isNotBlank()) f else
+            PhoneCode.detect(listOf(f.phone) + f.extraPhones, f.country).let { c ->
+                f.copy(phoneCode = c, phone = PhoneCode.stripCode(f.phone, c), extraPhones = f.extraPhones.map { PhoneCode.stripCode(it, c) }) } }
+        extraNote = v.additionalInterest
         notePhotos = v.notePhotoPaths.split("|").filter { it.isNotBlank() }.map(::File)
         editOriginalNotes = notePhotos.toSet()
         doneFollowAt = if (Brand.followUpOnDone) v.followUpAt else 0L
@@ -694,14 +729,24 @@ fun App() {
                             }
                             FormSection("Company & contact", Icons.Default.Business) {
                                 PaperField("Company", form.company, Icons.Default.Apartment, hint = fieldHints["company"], caps = KeyboardCapitalization.Words) { form = form.copy(company = it); fieldHints = fieldHints - "company" }
-                                PaperField(if (indianNumbers()) "Mobile" else "Phone", form.phone, Icons.Default.Phone, hint = fieldHints["phone"], keyboard = KeyboardType.Phone,
-                                    error = mobileErr(form.phone)) { form = form.copy(phone = typedMobile(it)); fieldHints = fieldHints - "phone" }
+                                // Country code (applies to every phone number below) + the main number.
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    PaperField("Code", form.phoneCode, null, Modifier.width(96.dp), keyboard = KeyboardType.Phone, error = codeErr()) {
+                                        form = form.copy(phoneCode = PhoneCode.typing(it))
+                                    }
+                                    PaperField(if (indianMobiles()) "Mobile" else "Phone", form.phone, Icons.Default.Phone, Modifier.weight(1f), hint = fieldHints["phone"], keyboard = KeyboardType.Phone,
+                                        error = mobileErr(form.phone), onLeave = { leftPhone(form.phone) { f, n -> f.copy(phone = n) } }) {
+                                        typedPhone(it) { f, n -> f.copy(phone = n) }; fieldHints = fieldHints - "phone"
+                                    }
+                                }
                                 // Extra numbers: filled when the card shows more than one, or added by hand (max MAX_PHONES in all).
                                 form.extraPhones.forEachIndexed { i, num ->
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        PaperField(if (indianNumbers()) EXTRA_PHONE_LABELS[i].replace("phone", "mobile") else EXTRA_PHONE_LABELS[i], num,
-                                            Icons.Default.Call, Modifier.weight(1f), keyboard = KeyboardType.Phone, error = mobileErr(num)) { v ->
-                                            form = form.copy(extraPhones = form.extraPhones.toMutableList().also { it[i] = typedMobile(v) })
+                                        PaperField(if (indianMobiles()) EXTRA_PHONE_LABELS[i].replace("phone", "mobile") else EXTRA_PHONE_LABELS[i], num,
+                                            Icons.Default.Call, Modifier.weight(1f), keyboard = KeyboardType.Phone, error = mobileErr(num),
+                                            onLeave = { leftPhone(form.extraPhones.getOrNull(i)) { f, n ->
+                                                f.copy(extraPhones = f.extraPhones.toMutableList().also { if (i < it.size) it[i] = n }) } }) { v ->
+                                            typedPhone(v) { f, n -> f.copy(extraPhones = f.extraPhones.toMutableList().also { it[i] = n }) }
                                         }
                                         IconButton({ form = form.copy(extraPhones = form.extraPhones.filterIndexed { j, _ -> j != i }) }) {
                                             Icon(Icons.Default.Close, "Remove ${EXTRA_PHONE_LABELS[i].lowercase()}", tint = Steel)
@@ -739,7 +784,11 @@ fun App() {
                                 PaperField("Address", form.address, Icons.Default.Home, singleLine = false, hint = fieldHints["address"], caps = KeyboardCapitalization.Words) { form = form.copy(address = it); fieldHints = fieldHints - "address" }
                                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     PaperField("State", form.state, null, Modifier.weight(1f), hint = fieldHints["state"], caps = KeyboardCapitalization.Words) { form = form.copy(state = it); fieldHints = fieldHints - "state" }
-                                    PaperField("Country", form.country, null, Modifier.weight(1f), caps = KeyboardCapitalization.Words, last = true) { form = form.copy(country = it) }
+                                    PaperField("Country", form.country, null, Modifier.weight(1f), caps = KeyboardCapitalization.Words, last = true) {
+                                        // A code that came from the old country follows the new one; a code typed or read off the card stays.
+                                        val follow = form.phoneCode.isBlank() || form.phoneCode == codeFor(form.country)
+                                        form = form.copy(country = it, phoneCode = if (follow) codeFor(it) else form.phoneCode)
+                                    }
                                 }
                             }
                             NavRow(
@@ -753,6 +802,8 @@ fun App() {
                                         emailTried = true
                                         if ((listOf(form.email) + form.extraEmails).any { it.isNotBlank() && !ThankYou.isValidEmail(it) })
                                             scope.launch { snackbar.showSnackbar("Enter a valid e-mail address to continue") }
+                                        else if (codeErr() != null)
+                                            scope.launch { snackbar.showSnackbar("Enter a valid country code (e.g. +91)") }
                                         else if ((listOf(form.phone) + form.extraPhones).any { mobileErr(it) != null })
                                             scope.launch { snackbar.showSnackbar("Mobile numbers must be 10 digits") }
                                         else if (officeErr(form.officePhone) != null)
@@ -986,8 +1037,13 @@ fun NavRow(left: @Composable () -> Unit, right: @Composable () -> Unit) =
 fun PaperField(label: String, value: String, icon: androidx.compose.ui.graphics.vector.ImageVector?, modifier: Modifier = Modifier.fillMaxWidth(),
                singleLine: Boolean = true, hint: String? = null, keyboard: KeyboardType = KeyboardType.Text,
                caps: KeyboardCapitalization = KeyboardCapitalization.None, last: Boolean = false, error: String? = null,
-               onChange: (String) -> Unit) =
-    OutlinedTextField(value, onChange, modifier, label = { Text(label) }, singleLine = singleLine, shape = RoundedCornerShape(14.dp),
+               onLeave: (() -> Unit)? = null,   // called when the cursor moves out of the field (Next, a tap elsewhere)
+               onChange: (String) -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    OutlinedTextField(value, onChange, modifier.onFocusChanged { s ->
+            if (focused && !s.isFocused) onLeave?.invoke()
+            focused = s.isFocused
+        }, label = { Text(label) }, singleLine = singleLine, shape = RoundedCornerShape(14.dp),
         minLines = if (singleLine) 1 else 2,
         leadingIcon = icon?.let { { Icon(it, null, Modifier.size(20.dp)) } },
         keyboardOptions = KeyboardOptions(capitalization = caps, keyboardType = keyboard,
@@ -1004,6 +1060,7 @@ fun PaperField(label: String, value: String, icon: androidx.compose.ui.graphics.
             focusedLeadingIconColor = AmberText, unfocusedLeadingIconColor = Steel,
             errorContainerColor = if (IsDark) NavyDeep.copy(alpha = 0.25f) else Navy, errorTextColor = LineC,
             errorBorderColor = Danger, errorLabelColor = Color_F0C3B8, errorLeadingIconColor = Color_F0C3B8, errorCursorColor = Amber))
+}
 
 /** Titled card grouping related form fields (Details screen). */
 @Composable

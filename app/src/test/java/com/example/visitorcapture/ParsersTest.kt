@@ -7,6 +7,24 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CardParserTest {
+    @Test fun foreignNumbersLongerThanIndianOnesAreRead() {
+        val p = parseCard("""
+            Lukas Weber
+            Sales Director
+            Weber Maschinenbau GmbH
+            Mobile: +49 1511 2345 6789
+            lukas@weber.example
+        """.trimIndent())
+        assertEquals("+49 1511 2345 6789", p.phone)               // 14 digits with the code
+        val sg = parseCard("""
+            Tan Wei Ming
+            Tan Engineering Pte Ltd
+            Tel: +65 6123 4567
+            weiming@tan.example
+        """.trimIndent())
+        assertEquals("+65 6123 4567", sg.phone)                    // only 10 digits with the code, 8 without
+    }
+
     @Test fun indianCardGetsAddressStateAndCountry() {
         val p = parseCard("""
             Anil Kumar
