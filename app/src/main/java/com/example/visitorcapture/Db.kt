@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.Flow
 @Entity(tableName = "visitors", indices = [Index(value = ["uid"], unique = true)])
 data class Visitor(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val uid: String,            // globally unique, e.g. SIV-13-0922-0001 (see UidGen); used to merge devices
+    val uid: String,            // globally unique, e.g. SIV-K7Q-0113-0922-0001 (see UidGen); used to merge devices
     val deviceName: String,
     val name: String,
     val title: String,
@@ -145,14 +145,31 @@ interface VisitorDao {
     suspend fun renameStaff(oldKey: String, newKey: String, name: String, title: String, email: String, phone: String): Int
 }
 
-/** Readable UID: STAFF3-dd-HHmm-NNNN, e.g. SIV-13-0922-0001(also the photo file name in exports). */
+/**
+ * Readable UID: STAFF3-DEV3-MMdd-HHmm-NNNN, e.g. SIV-K7Q-0113-0922-0001 (also the photo file name in exports).
+ * DEV3 is a random code made once per install ([deviceCode]), so two phones logging a visitor in the same minute
+ * for staff with the same first three letters still get different UIDs; NNNN only counts on this phone.
+ * Records saved before the device code existed keep their old STAFF3-dd-HHmm-NNNN UIDs.
+ */
 object UidGen {
-    fun prefix(staffName: String, deviceName: String, at: Long): String {
+    /** No 0/O or 1/I, so the code can be read out loud without mix-ups. */
+    private const val ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
+    private const val PREF_KEY = "deviceCode"
+
+    fun newDeviceCode(random: java.util.Random = java.security.SecureRandom()): String =
+        (1..3).map { ALPHABET[random.nextInt(ALPHABET.length)] }.joinToString("")
+
+    /** This install's device code: made on first use and kept in [prefs] (cleared only by uninstall / clear data). */
+    fun deviceCode(prefs: android.content.SharedPreferences): String =
+        prefs.getString(PREF_KEY, null)?.takeIf { it.length == 3 }
+            ?: newDeviceCode().also { prefs.edit().putString(PREF_KEY, it).apply() }
+
+    fun prefix(staffName: String, deviceName: String, deviceCode: String, at: Long): String {
         fun letters(s: String) = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD)
             .filter { it in 'A'..'Z' || it in 'a'..'z' }.take(3).uppercase()
         val code = letters(staffName).ifEmpty { letters(deviceName) }.ifEmpty { "VIS" }.padEnd(3, 'X')
-        val stamp = java.text.SimpleDateFormat("dd-HHmm", java.util.Locale.US).format(java.util.Date(at))
-        return "$code-$stamp-"
+        val stamp = java.text.SimpleDateFormat("MMdd-HHmm", java.util.Locale.US).format(java.util.Date(at))
+        return "$code-$deviceCode-$stamp-"
     }
     fun withSeq(prefix: String, existing: Int) = prefix + (existing + 1).toString().padStart(4, '0')
 }

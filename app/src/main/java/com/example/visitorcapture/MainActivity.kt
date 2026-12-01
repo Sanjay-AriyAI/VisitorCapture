@@ -366,7 +366,7 @@ fun App() {
         // A time only counts while its tile is ticked, so a changed mind never leaves a stale reminder behind.
         val factoryAt = if (Reminder.FACTORY.outcome in form.outcomes) form.factoryVisitAt else 0L
         val followAt = if (Brand.followUpOnDone) doneFollowAt else if (Reminder.FOLLOW_UP.outcome in form.outcomes) form.followUpAt else 0L
-        val uidPrefix = UidGen.prefix(e?.name.orEmpty(), deviceName, at)
+        val uidPrefix = UidGen.prefix(e?.name.orEmpty(), deviceName, UidGen.deviceCode(prefs), at)
         val (mainEmail, extraEmails) = splitEmails(form.email, form.extraEmails)
         val (mainPhone, extraPhones) = splitPhones(form.phone, form.extraPhones)
         val v = Visitor(uid = uidPrefix, deviceName = deviceName,
