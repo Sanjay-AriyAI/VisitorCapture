@@ -39,6 +39,11 @@ interface BrandSpec {
 
     // ---- Visit flow options. The defaults are the original flow (Naren, SIMTA); a company overrides only what differs. ----
 
+    /**
+     * True: staff sign in by scanning their vCard QR code. False (every company today): the login screen is a plain
+     * form (name, e-mail, phone), no camera.
+     */
+    val qrLogin: Boolean get() = false
     /** "Customer type" tiles on the Customer profile screen, in order. */
     val customerTypes: List<String> get() = listOf("OEM", "End User", "Agent", "Distributor")
     /** Pre-select Market exposure from the country on the Details screen (home country = Domestic, else International). */

@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Handyman
 import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.TripOrigin
 import androidx.compose.material.icons.filled.Widgets
@@ -36,7 +37,9 @@ object Brand : BrandSpec {
         "We look forward to building a strong and lasting business relationship." to false,
         "LET'S CONNECT, COLLABORATE & GROW TOGETHER!" to true)
 
-    override val products = listOf("Ring Traveller", "Application Tools", "Bobbin Holders", "LEED", "LCI")
+    override val products = listOf("Ring Traveller", "Application Tools", "Bobbin Holders", "LEED", "LCI", "Others")
+    // "Others" is described in the Description box every LRT product already gets (describeAnyProduct), so it is not
+    // the otherProduct: that would print the same text twice in the thank-you mail.
     override val otherProduct: String? = null
     override fun productIcon(product: String) = when (product) {
         "Ring Traveller" -> Icons.Default.TripOrigin
@@ -44,6 +47,7 @@ object Brand : BrandSpec {
         "Bobbin Holders" -> Icons.Default.Layers
         "LEED" -> Icons.Default.Widgets
         "LCI" -> Icons.Default.Category
+        "Others" -> Icons.Default.MoreHoriz
         else -> Icons.Default.Settings
     }
     override fun machinesFor(product: String): List<Machine> = emptyList()

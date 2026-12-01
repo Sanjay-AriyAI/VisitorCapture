@@ -135,6 +135,7 @@ fun QrScanner(modifier: Modifier = Modifier, onScanned: (String) -> Unit) {
 /** Staff sign in by scanning the vCard QR code on their phone or badge. [onCancel] is null on the very first login. */
 @Composable
 fun LoginScreen(current: EmployeeInfo?, onLogin: (EmployeeInfo) -> Unit, onCancel: (() -> Unit)?) {
+    if (!Brand.qrLogin) { ManualLoginScreen(current, onLogin, onCancel); return }
     val ctx = LocalContext.current
     var hasCam by remember {
         mutableStateOf(ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
@@ -174,6 +175,35 @@ fun LoginScreen(current: EmployeeInfo?, onLogin: (EmployeeInfo) -> Unit, onCance
     }
 
     if (manual) ManualLoginDialog(onDismiss = { manual = false }, onLogin = { manual = false; onLogin(it) })
+}
+
+/** Login without QR (Brand.qrLogin = false): staff type their details straight on the first screen. No camera is used. */
+@Composable
+private fun ManualLoginScreen(current: EmployeeInfo?, onLogin: (EmployeeInfo) -> Unit, onCancel: (() -> Unit)?) {
+    var name by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
+    var tried by remember { mutableStateOf(false) }
+    val emailBad = email.isNotBlank() && !ThankYou.isValidEmail(email.trim())
+    fun submit() {
+        tried = true
+        if (name.isNotBlank() && !emailBad) onLogin(EmployeeInfo(name = name.trim(), email = email.trim(), phone = phone.trim(), raw = "manual entry"))
+    }
+    Centered {
+        Text("Staff login", style = MaterialTheme.typography.headlineMedium, color = LineC)
+        Text(
+            if (current == null) "Enter your details to start. Your name is saved with every visitor you attend."
+            else "Signed in as ${current.name}. Enter another staff member's details to switch user.",
+            color = Steel, textAlign = TextAlign.Center)
+        PaperField("Full name *", name, Icons.Default.Person, caps = androidx.compose.ui.text.input.KeyboardCapitalization.Words,
+            error = if (tried && name.isBlank()) "Name is required" else null) { name = it }
+        PaperField("E-mail (identifies you across phones)", email, Icons.Default.Email,
+            keyboard = androidx.compose.ui.text.input.KeyboardType.Email,
+            error = if (tried && emailBad) "Enter a valid e-mail (e.g. name@company.com)" else null) { email = it }
+        PaperField("Phone", phone, Icons.Default.Phone, keyboard = androidx.compose.ui.text.input.KeyboardType.Phone, last = true) { phone = it }
+        PrimaryButton("Sign in", modifier = Modifier.fillMaxWidth(), icon = Icons.Default.Login) { submit() }
+        onCancel?.let { SecondaryButton("Cancel") { it() } }
+    }
 }
 
 /** Fallback for a damaged QR code. The entry is marked as manual in the audit text. */

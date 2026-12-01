@@ -857,7 +857,8 @@ fun App() {
                             if (Brand.describeAnyProduct && form.products.isNotEmpty()) {
                                 Text("DESCRIPTION", fontSize = 12.sp, color = Steel, letterSpacing = 1.sp)
                                 OutlinedTextField(form.otherDetail, { form = form.copy(otherDetail = it.take(2000)) },
-                                    placeholder = { Text("Describe the requirement: sizes, models, quantities") },
+                                    placeholder = { Text(if ("Others" in form.products) "Name the other product, then describe the requirement: sizes, models, quantities"
+                                        else "Describe the requirement: sizes, models, quantities") },
                                     minLines = 3, maxLines = 6, modifier = Modifier.fillMaxWidth(), colors = darkFieldColors())
                             } else if (other != null && form.products.any { it == other || it.startsWith("$other > ") })
                                 OutlinedTextField(form.otherDetail, { form = form.copy(otherDetail = it) },
