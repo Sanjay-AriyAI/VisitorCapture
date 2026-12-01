@@ -159,7 +159,7 @@ object ThankYou {
         sb.append(if (first.isNotEmpty()) "Dear $first,\n\n" else "Dear Sir/Madam,\n\n")
         if (updated) sb.append("We have updated the details we recorded during your visit. This e-mail replaces our earlier " +
             "message; please treat it as the final version.\n\n")
-        INTRO.forEach { (text, _) -> sb.append(text).append("\n\n") }
+        intro(v).forEach { (text, _) -> sb.append(text).append("\n\n") }
 
         val interests = Catalog.summarize(v.products.split("; ").filter { it.isNotBlank() })
         if (interests.isNotBlank() || v.additionalInterest.isNotBlank()) {
@@ -182,15 +182,19 @@ object ThankYou {
             if (info.website.isNotBlank()) sb.append("Website: ").append(info.website.trim()).append('\n')
             sb.append('\n')
         }
-        sb.append("Warm regards,\n").append(SIGNATURE).append('\n')
+        sb.append("Warm regards,\n").append(signature(v)).append('\n')
         return sb.toString()
     }
 
-    /** Fixed sign-off under "Warm regards" (per company, see Brand). */
-    val SIGNATURE get() = Brand.signature
+    /** Top-level products [v] picked, e.g. {"LEED", "LCI"}. */
+    internal fun topProducts(v: Visitor) =
+        v.products.split("; ").map { it.trim().substringBefore(" > ") }.filter { it.isNotBlank() }.toSet()
 
-    /** Opening text of the mail, paragraph by paragraph; true marks a headline (bold in the HTML mail). Per company, see Brand. */
-    val INTRO get() = Brand.intro
+    /** Sign-off under "Warm regards": per company, and for LRT per product picked (see Brand.mailSignature). */
+    fun signature(v: Visitor) = Brand.mailSignature(topProducts(v))
+
+    /** Opening text of the mail, paragraph by paragraph; true marks a headline (bold in the HTML mail). See Brand.mailIntro. */
+    fun intro(v: Visitor) = Brand.mailIntro(topProducts(v))
 
     /** The exhibitor's own contact block (name, address, phone, e-mail, website as links); "" when nothing was entered. */
     internal fun companyHtml(company: String, info: CompanyInfo): String {
@@ -303,7 +307,7 @@ object ThankYou {
         val visitFmt = SimpleDateFormat("EEEE, d MMMM yyyy 'at' HH:mm", Locale.getDefault())
         val year = Calendar.getInstance().get(Calendar.YEAR)
 
-        val intro = INTRO.joinToString("") { (text, headline) ->
+        val intro = intro(v).joinToString("") { (text, headline) ->
             if (headline) """<p style="margin:16px 0 8px 0;font-weight:800;color:$AMBER_DARK;letter-spacing:0.3px;">${esc(text)}</p>"""
             else """<p style="margin:0 0 12px 0;">${linkify(esc(text))}</p>"""
         }
@@ -373,7 +377,7 @@ object ThankYou {
   </td></tr>
   <tr><td style="padding:22px 32px 30px 32px;font-family:$FONT;font-size:14px;line-height:1.55;color:$NAVY;">
     <div style="color:$MUTED;">Warm regards,</div>
-    <div style="font-size:16px;font-weight:700;padding-top:4px;">$SIGNATURE</div>
+    <div style="font-size:16px;font-weight:700;padding-top:4px;">${esc(signature(v))}</div>
   </td></tr>
   <tr><td style="padding:16px 32px;background:$BAND;font-family:$FONT;font-size:11px;line-height:1.6;color:$BAND_FAINT;text-align:center;">
     You received this e-mail because you shared your business card with ${esc(company)}.<br>
@@ -439,8 +443,7 @@ object ThankYou {
     }
 
     /** Drawable for [v]'s mail header: depends on the products they picked (see [BrandSpec.mailLogo]). */
-    fun mailLogoId(v: Visitor): Int? = Brand.mailLogo(
-        v.products.split("; ").map { it.trim().substringBefore(" > ") }.filter { it.isNotBlank() }.toSet())
+    fun mailLogoId(v: Visitor): Int? = Brand.mailLogo(topProducts(v))
 
     /** Logo PNG bytes for the mail header, or null if it can't be read (the mail then shows the company name instead). */
     fun loadLogo(ctx: Context, id: Int?): ByteArray? = try {

@@ -29,13 +29,24 @@ object Brand : BrandSpec {
         danger = Color(0xFFE07B39), dangerText = Color(0xFFFFE1CC), outline = Color(0x40FFFFFF), isDark = true)
 
     override val signature = "TEAM LRT"
-    // TODO(lrt): replace with LRT's own thank-you wording.
-    override val intro = listOf(
-        "THANK YOU FOR VISITING LRT!" to true,
+    override val intro = introFor("LRT")
+
+    private fun introFor(name: String) = listOf(
+        "THANK YOU FOR VISITING $name!" to true,
         "It was a pleasure meeting you at our stall. We sincerely appreciate your valuable time, interest, and the " +
             "opportunity to connect with you." to false,
         "We look forward to building a strong and lasting business relationship." to false,
         "LET'S CONNECT, COLLABORATE & GROW TOGETHER!" to true)
+
+    /**
+     * Name the mail speaks for: LEED alone is LEED, LCI alone is LCI; any other choice (Ring Traveller,
+     * Application Tools, Bobbin Holders, or a mix) is LRT. Drives the logo, the opening headline and the sign-off.
+     */
+    private fun mailName(products: Set<String>) = when (products) {
+        setOf("LEED") -> "LEED"
+        setOf("LCI") -> "LCI"
+        else -> "LRT"
+    }
 
     override val products = listOf("Ring Traveller", "Application Tools", "Bobbin Holders", "LEED", "LCI", "Others")
     // "Others" is described in the Description box every LRT product already gets (describeAnyProduct), so it is not
@@ -70,7 +81,11 @@ object Brand : BrandSpec {
         band = "#0B3A75", bandSubtle = "#C9D8EE", bandFaint = "#9FB6D6", text = "#0B2A55",
         accent = "#E53935", onAccent = "#FFFFFF", accentDark = "#0D5DB8",
         tint = "#EEF4FC", tintBorder = "#B9D0EE", chipText = "#0B3A75")
-    /** LEED alone gets the LEED logo; any other choice (Ring Traveller, Application Tools, Bobbin Holders, LCI) keeps the LRT logo. */
-    override fun mailLogo(products: Set<String>): Int? =
-        if (products == setOf("LEED")) R.drawable.leed_logo else logo
+    override fun mailLogo(products: Set<String>): Int? = when (mailName(products)) {
+        "LEED" -> R.drawable.leed_logo
+        "LCI" -> R.drawable.lci_logo
+        else -> logo
+    }
+    override fun mailSignature(products: Set<String>) = "TEAM ${mailName(products)}"
+    override fun mailIntro(products: Set<String>) = introFor(mailName(products))
 }

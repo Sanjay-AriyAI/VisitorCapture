@@ -10,17 +10,17 @@ import java.io.File
 /** One image attached to the thank-you mail. */
 class MailPhoto(val name: String, val bytes: ByteArray, val type: String = "image/jpeg")
 
-/** The visitor's saved images (card front and back, handwritten enquiries), shrunk so the mail stays small. */
+/**
+ * The visitor's handwritten-enquiry images, shrunk so the mail stays small.
+ * The scanned business card is not attached: the visitor already has their own card.
+ */
 object MailPhotos {
     private const val MAX_SIDE = 1600
 
     /** File name in the mail to file on the phone; images that no longer exist are left out. */
-    fun files(v: Visitor): List<Pair<String, File>> {
-        val card = listOf("business-card" to v.cardPhotoPath, "business-card-back" to v.cardBackPhotoPath)
-            .mapNotNull { (name, path) -> path?.let { name to File(it) } }
-        val notes = Sync.notePhotos(v).mapIndexed { i, f -> "handwritten-note-${i + 1}" to f }
-        return (card + notes).filter { it.second.exists() && it.second.length() > 0 }
-    }
+    fun files(v: Visitor): List<Pair<String, File>> =
+        Sync.notePhotos(v).mapIndexed { i, f -> "handwritten-note-${i + 1}" to f }
+            .filter { it.second.exists() && it.second.length() > 0 }
 
     /** Blocking. An image that can't be decoded is attached as it is. */
     fun load(v: Visitor): List<MailPhoto> = files(v).map { (name, file) ->

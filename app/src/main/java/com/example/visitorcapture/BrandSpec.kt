@@ -75,6 +75,10 @@ interface BrandSpec {
     val mailColors: MailColors get() = MailColors()
     /** Logo in the mail header for a visitor who picked these top-level [products] (PNG). Default: always [logo]. */
     @DrawableRes fun mailLogo(products: Set<String>): Int? = logo
+    /** Sign-off for a visitor who picked these top-level [products]. Default: always [signature]. */
+    fun mailSignature(products: Set<String>): String = signature
+    /** Opening paragraphs for a visitor who picked these top-level [products]. Default: always [intro]. */
+    fun mailIntro(products: Set<String>): List<Pair<String, Boolean>> = intro
 }
 
 /**
