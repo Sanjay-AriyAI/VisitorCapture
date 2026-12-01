@@ -243,9 +243,9 @@ fun MailSettingsScreen(visitors: List<Visitor>, onBack: () -> Unit, onSaved: (me
     val scope = rememberCoroutineScope()
     val snackbar = LocalSnackbar.current
     val initial = remember { SmtpSettings.load(ctx) }
-    var host by remember { mutableStateOf(initial.host.ifBlank { "smtp.gmail.com" }) }
+    var host by remember { mutableStateOf(initial.host.filterNot(Char::isWhitespace).ifBlank { "smtp.gmail.com" }) }
     var port by remember { mutableStateOf(initial.port.toString()) }
-    var user by remember { mutableStateOf(initial.user) }
+    var user by remember { mutableStateOf(initial.user.filterNot(Char::isWhitespace)) }
     var password by remember { mutableStateOf(initial.password) }
     var showPassword by remember { mutableStateOf(false) }
     var fromName by remember { mutableStateOf(initial.fromName) }
@@ -305,9 +305,11 @@ fun MailSettingsScreen(visitors: List<Visitor>, onBack: () -> Unit, onSaved: (me
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("For Gmail use smtp.gmail.com, port 587 and an App Password " +
                     "(Google account › Security › 2-Step Verification › App passwords).", fontSize = 12.sp, color = Steel)
-                MailField("SMTP server", host, Icons.Default.Dns) { host = it }
+                // Host and address never hold spaces or line breaks; a paste or keyboard suggestion can sneak a hidden
+                // second line in ("name@co.com\nlo"), which the one-line box hides but which makes the address invalid.
+                MailField("SMTP server", host, Icons.Default.Dns) { host = it.filterNot(Char::isWhitespace) }
                 MailField("Port (587 or 465)", port, Icons.Default.Numbers) { port = it.filter(Char::isDigit).take(5) }
-                MailField("E-mail (mails are sent from this address)", user, Icons.Default.AlternateEmail) { user = it }
+                MailField("E-mail (mails are sent from this address)", user, Icons.Default.AlternateEmail) { user = it.filterNot(Char::isWhitespace) }
                 OutlinedTextField(password, { password = it }, label = { Text("Password / app password") }, singleLine = true,
                     leadingIcon = { Icon(Icons.Default.Key, null) },
                     trailingIcon = {
