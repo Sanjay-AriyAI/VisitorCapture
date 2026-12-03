@@ -7,10 +7,10 @@ import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.ui.graphics.Color
 
-/** ARIYAI build: same products, catalogue and mail as Naren (src/narenCatalog), with ARIYAI's name, colours and logo. */
+/** ARIYAI build: same products as Naren (own copy in AriyaiCatalog.kt), with ARIYAI's own name, colours, logo and contacts. */
 object Brand : BrandSpec {
     override val name = "ARIYAI"
-    override val logoDescription = "ARIYAI"
+    override val logoDescription = "AriyAI Tech"
     // Pink and blue lettering on a transparent background: always shown on its white plate.
     override val logo: Int? = R.drawable.ariyai_logo
     override val logoOnDark: Int? = null
@@ -26,20 +26,21 @@ object Brand : BrandSpec {
         danger = Color(0xFFE07B39), dangerText = Color(0xFFFFE1CC), outline = Color(0x40FFFFFF), isDark = true)
 
     override val signature = "TEAM ARIYAI"
-    // Same contact details as Naren for now; change here once ARIYAI has its own.
+    /** AriyAI Tech India Private Limited, as on https://www.ariyaitech.com/contact */
     override val companyDefaults = CompanyInfo(
-        phone = "+91 98429 91141 / +91 99655 16076",
-        email = "export@narenonline.com / customerssupport@narenonline.com",
-        website = "https://narengroup.in")
+        address = "AriyAI Tech India Private Limited\n9/10 B, First Floor, Periar Nagar\n" +
+            "Nehru Nagar East, Civil Aerodrome Post\nCoimbatore – 641014, India",
+        phone = "+91 73730 36034",
+        email = "reachus@ariyaitech.com",
+        website = "https://www.ariyaitech.com")
     override val intro = listOf(
         "A BIG THANK YOU FOR CONNECTING WITH ARIYAI AT INDIA ITME 2026!" to true,
-        "It was a pleasure welcoming you to the ARIYAI Pavilion at Greater Noida. We sincerely appreciate your valuable " +
+        "It was a pleasure welcoming you at Greater Noida. We sincerely appreciate your valuable " +
             "time, interest, and the opportunity to connect with you." to false,
         "We believe great partnerships begin with meaningful connections and look forward to building a strong and lasting " +
             "business relationship." to false,
         "DISCOVER THE WORLD OF ARIYAI!" to true,
-        "Explore our product catalogue through the link below and discover our range of innovative textile machinery solutions." to false,
-        "Catalogue Link: https://drive.google.com/drive/folders/1C3d6lmh5TtbQhDpH47kYtNHB-zKqzVu3" to false,
+        "Explore our AI, software and automation solutions on our website: https://www.ariyaitech.com" to false,
         "Thank you for being part of our journey!" to false,
         "LET'S CONNECT, COLLABORATE & GROW TOGETHER!" to true)
 
@@ -57,7 +58,7 @@ object Brand : BrandSpec {
         "Retrofits" -> Icons.Default.Autorenew
         else -> Icons.Default.Inventory2
     }
-    override fun machinesFor(product: String) = NarenCatalog.machinesFor(product)
+    override fun machinesFor(product: String) = AriyaiCatalog.machinesFor(product)
     override fun catalogHint(product: String) = when (product) {
         "Retrofits" -> "Tap a machine, then tick the retrofits wanted under each make."
         "Other Products" -> "Tap every spare part the visitor is interested in."

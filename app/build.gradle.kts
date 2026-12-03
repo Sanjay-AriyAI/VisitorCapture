@@ -69,12 +69,6 @@ android {
         create("lrt") { company("lrt", "LRT Visitor Capture", "LRT"); applicationIdSuffix = ".lrt" }
         create("ariyai") { company("ariyai", "ARIYAI Visitor Capture", "ARIYAI"); applicationIdSuffix = ".ariyai" }
     }
-    // ARIYAI sells the same range as Naren: both builds share one catalogue (src/narenCatalog), and its tests.
-    sourceSets {
-        listOf("naren", "ariyai").forEach { getByName(it).java.srcDir("src/narenCatalog/java") }
-        getByName("testAriyai").java.srcDir("src/testNarenCatalog/java")
-        getByName("testNaren").java.srcDir("src/testNarenCatalog/java")
-    }
     buildFeatures { compose = true; buildConfig = true; resValues = true }
     packaging {
         resources.excludes += setOf("META-INF/NOTICE.md", "META-INF/LICENSE.md", "META-INF/LICENSE", "META-INF/NOTICE",
