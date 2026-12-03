@@ -89,7 +89,8 @@ internal object NarenCatalog {
     )
 
     /** Other Products spare parts: plain entries with nothing under them, ticked by tapping the card itself. */
-    private val otherProducts = listOf("Carding Belts", "Ceramic Scissors", "Direct Coupling", "HMI Conversion")
+    private val otherProducts = listOf("Carding Belts", "Ceramic Scissors", "Direct Coupling", "HMI Conversion",
+        "Autonomous Floor Cleaning Robot")
         .map { Machine(it, emptyList()) }
 
     /**

@@ -52,7 +52,8 @@ class CatalogTest {
 
     @Test fun otherProductsCardsAreTheirOwnPaths() {
         assertEquals(listOf("Other Products > Carding Belts", "Other Products > Ceramic Scissors",
-            "Other Products > Direct Coupling", "Other Products > HMI Conversion"),
+            "Other Products > Direct Coupling", "Other Products > HMI Conversion",
+            "Other Products > Autonomous Floor Cleaning Robot"),
             Catalog.machinesFor("Other Products").flatMap { Catalog.paths("Other Products", it) })
     }
 
