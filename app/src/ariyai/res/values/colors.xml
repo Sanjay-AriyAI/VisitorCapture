@@ -1,0 +1,4 @@
+<resources>
+    <!-- ARIYAI deep blue; keep in step with Brand.colors.bg -->
+    <color name="brand_bg">#FF123C5A</color>
+</resources>

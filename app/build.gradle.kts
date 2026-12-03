@@ -60,13 +60,20 @@ android {
     buildTypes {
         getByName("release") { signingConfigs.findByName("release")?.let { signingConfig = it } }
     }
-    // One codebase, one APK per company: gradlew assembleNarenRelease / assembleSimtaRelease
+    // One codebase, one APK per company: gradlew assembleNarenRelease / assembleSimtaRelease / assembleAriyaiRelease
     flavorDimensions += "company"
     productFlavors {
         // Naren keeps the original applicationId so installed tablets update in place and keep their visitor data.
         create("naren") { company("naren", "Naren Visitor Capture", "Naren Group") }
         create("simta") { company("simta", "SIMTA Visitor Capture", "SIMTA"); applicationIdSuffix = ".simta" }
         create("lrt") { company("lrt", "LRT Visitor Capture", "LRT"); applicationIdSuffix = ".lrt" }
+        create("ariyai") { company("ariyai", "ARIYAI Visitor Capture", "ARIYAI"); applicationIdSuffix = ".ariyai" }
+    }
+    // ARIYAI sells the same range as Naren: both builds share one catalogue (src/narenCatalog), and its tests.
+    sourceSets {
+        listOf("naren", "ariyai").forEach { getByName(it).java.srcDir("src/narenCatalog/java") }
+        getByName("testAriyai").java.srcDir("src/testNarenCatalog/java")
+        getByName("testNaren").java.srcDir("src/testNarenCatalog/java")
     }
     buildFeatures { compose = true; buildConfig = true; resValues = true }
     packaging {
